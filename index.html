@@ -318,7 +318,7 @@ svg.trph{height:.875em;shape-rendering:crispEdges;width:auto;margin-left:.3em;ve
   <div class="sS blink">TAP ANYWHERE TO START</div>
   <div id="chalBtn" class="tBtn chal" style="display:none">CHAMPIONSHIP MODE</div>
   <div id="chillBtn" class="tBtn chill">CHILL MODE<span class="pz">✌️</span></div>
-  <!-- MENU sits in the bottom corner, on the grass below the road, so the bus and the rest of the screen are free to tap and play; hidden until the first game (hasPlayed) -->
+  <!-- MENU sits in the bottom corner, on the grass below the road, so the bus and the rest of the screen are free to tap and play. Always there (v493; until then it was hidden until the first game) -->
   <div class="tBtns" id="tMenu" style="position:absolute;right:2%;bottom:2%;min-width:0"><div id="menuBtn" class="tBtn">MENU</div></div>
 </div>
 <div class="scr" id="menuScr">
@@ -442,7 +442,7 @@ svg.trph{height:.875em;shape-rendering:crispEdges;width:auto;margin-left:.3em;ve
     <div class="gR"><div class="gK">MPH</div><div class="gV">The radar gun. Heaters are fastest, then fastballs, curves and knuckleballs; the changeup is slowest.</div></div>
     <div class="gR"><div class="gK">HR STREAK</div><div class="gV">Hit a homer and the next wall always has an HR box. Back-to-back homers turn some out zones into hits.</div></div>
     <div class="gR"><div class="gK">LEVELS</div><div class="gV">ROOKIE 5 runs, VETERAN 6, ALL-STAR 8, MVP 10, LEGEND 12. Each level adds out boxes to the wall and mixes in faster pitches.</div></div>
-    <div class="gR"><div class="gK">CHILL MODE<span class="pz">✌️</span></div><div class="gV">An easier game: the same five levels, needing 5, 6, 7, 8 and 10 runs. Three strikes and you're out: misses, takes and fouls all count (the K box is still an out). Nobody is thrown out on the bases, there are no double plays, and no heaters. The bus becomes a van.</div></div>
+    <div class="gR"><div class="gK">CHILL MODE<span class="pz">✌️</span></div><div class="gV">An easier game: the same five levels, needing 5, 6, 7, 8 and 10 runs. Three strikes and you're out: misses, takes and fouls all count (the K box is still an out). Nobody is thrown out on the bases, there are no double plays, and no heaters. The game takes its time: a longer look at each new wall before the pitch, and a longer break between innings. The bus becomes a van.</div></div>
   </div>
   <div class="tBtns" style="margin-top:12px"><div id="glossBack" class="tBtn">BACK</div></div>
 </div>
@@ -760,7 +760,7 @@ let round=0,nextRound=0,exhibitionMode=false;
 // superscript c, with the same targets, one more out on the wall (6 max) and LEGEND's HR rule from the start.
 // It keeps its own HI scores and unlocks, separately for FULL and SIMPLE.
 const DEV=false;   // test builds: challenge unlocked + developer toggles
-const BUILD='v491';   // = the live Claude artifact version and the git tag; bump on every publish
+const BUILD='v495';   // = the live Claude artifact version and the git tag; bump on every publish
 let challenge=false,chalUnlocked=false,chalJustUnlocked=false;
 /* CHILL MODE (v487). David: "Let's add a "Chill Mode" with the following adjustments: 1. Three strikes/fouls and you're out. These will be
    yellow lamps sitting right above the out lamps (radar gun is gone in this mode) 2. No outs on extra bases or stolen base, and no double
@@ -1655,7 +1655,7 @@ function basePitch(){
 // drop whatever play is still in motion (steal, double play, throws, runners) so nothing finishes behind the menu
 function cancelPlay(){bpClearLbl();steal=null;fcPlay=null;throws=[];exits=[];runnerAnims=[];pendingRuns=0;clearBases();particles=[];trail=[]}
 function startGame(){bp=null;paused=false;devOldParade=false;devDemo=false;if(devFps)fpsReset();hide('pauseScr');gs=newGS();musicStop();cancelPlay();markPlayed();tripEnd();roadShow(false);pitcherSk=pickSkin();pitchLefty=Math.random()<.3;
-  round=nextRound;target=RD(round).target;setVenue(round);sbF.cur=0;marqReset();TUNE.play('field');   // the park for this level, and two organ chords (ta-da) play us onto the field
+  round=nextRound;target=RD(round).target;setVenue(round);sbF.cur=0;marqReset();TUNE.play(FIELD_TUNE[venue]||'field');   // the park for this level, and its ta-da plays us onto the field (v492: one for each park)
   inning=1;innOuts=0;runs=0;totalHits=0;totalHR=0;totalBB=0;pitchCt=0;innBatters=0;pendingRuns=0;tgtFlash=0;steal=null;fcPlay=null;throws=[];exits=[];hrOK=false;hitStreak=0;hrStreak=0;maxHRStreak=0;
   innScores=[0,0,0];innHits=[0,0,0];innLOB=[0,0,0];onDeck=null;radar=0;
   clearBases();particles=[];trail=[];hide('goScr');newZones();
@@ -1683,12 +1683,28 @@ const OPEN_ROUND_MS=1600,OPEN_INNING_AT=1150,OPEN_INNING_MS=950,OPEN_WINDUP_AT=2
 // first inning sound and text"; 970 since v429: "Wait an extra 150ms for Ta-da. Add another 150ms between ta-da and 1st inning").
 // The chime and the words now follow TA-DA's end by about 0.53 s, at 2.12 s; the first windup is at 3.2 s.
 const OPEN_LATE=970;
+/* v492, David: "Can you try out different "ta-da" sounds that match the various win songs that lead into the ball parks? I noticed it the most
+   with legend, that sound does not match the ethereal nature of the park". Each park's TA-DA is the same two chords at the same moments (so the
+   timetable above holds for all five), in the band of the tune that drives the bus there: ROOKIE two ukulele strums · VETERAN the whistle over
+   them (that tune's own last two notes) · ALL-STAR the organ, as before · MVP horns, guitar, a snare and a cymbal · LEGEND a flute with echoes
+   over held chords and the music box, its tail gone by about 1.7 s. Loudness matched to the organ's by measurement (the workshop's ftest.html). */
+/* v494, David: "MVP ta da is a little *too* heavy, can we try out a couple options there. I like legend A". v495: "MVP 1, push": MVP's is
+   v492's band made lighter (the guitar half as loud and without its low root, no kick, the bass and drums softer). LEGEND's is the flute (A). */
+const FIELD_TUNE=['field0','field1','field','field3','field4'];
 // inning change, in ms from the third-out result (the game's final out skips all this):
 //   0      result (result row) + STREAK OVER! at once if a streak just ended (streak row)
 //   500    result fades
 //   700    next inning label + new zones; STREAK OVER! fades
 //   1900   inning label fades;  +125 → windup
 const INN_RESULT_MS=500,INN_NEXT_AT=700,INN_LABEL_MS=1200,INN_WINDUP_GAP=125;
+/* CHILL MODE takes its time (v493, David: "In chill mode we need to add significantly more time into the game. Another 400ms after a new wall
+   shows up before the windup. And an extra 800ms in between innings").
+   CHILL_WALL: whenever a wall is dealt (a new batter, the same batter after a strike or a steal, a new inning, the game's first), the windup
+     comes this much later than in the other modes. At the game's start 1ST INNING and its chime stay where they are (2.12 s); the windup moves.
+   CHILL_INN: the pause after an inning's third out, before the next inning is called (its label, chime and new wall), is this much longer;
+     the third out's call stays up through it. So from the third out to the next inning's first windup: 2.03 s in the other modes, 3.23 s here.
+   Not batting practice (no wall to read), not the game's last out. */
+const CHILL_WALL=400,CHILL_INN=800;
 const msF=ms=>Math.round(ms/16.67);
 /* =========================================== */
 let isNewInning=false,isNewRound=false,sameBatter=false,paused=false,openInnAt=0,strikes=0,strikeNew=false;   // strikes, strikeNew: CHILL MODE's count (chillStrike)
@@ -1711,6 +1727,7 @@ function nextPitch(){
   if(isNewRound){delayMs+=DELAY_ROUND;isNewRound=false}
   if(hrStreak>=2)delayMs+=DELAY_STREAK;
   if(gameStart){delayMs=OPEN_WINDUP_AT+(bp?0:OPEN_LATE);openInnAt=Math.round((OPEN_WINDUP_AT-OPEN_INNING_AT)/16.67)}
+  if(chill&&!bp){delayMs+=CHILL_WALL;if(gameStart)openInnAt+=msF(CHILL_WALL)}   /* v493: a longer look at the wall (1ST INNING is counted back from the windup, so it is put back where it was) */
   readyT=Math.round(delayMs/16.67);
   state='ready';batFr=0;pFr=0;swingReq=false;trail=[]}
 function beginWindup(){state='windup';windupT=14;pFr=1;sfx.pitch();radar=0}
@@ -1973,9 +1990,10 @@ function checkInning(){
   if(innOuts>=3){
     // the game's last out with the winning run at the plate or on base
     if(inning>=MAX_INN&&runs<target&&awwSnap&&awwSnap.r+awwSnap.on+1>=target){crowdAww();awwSnap=null}
-    if(streakT){clearTimeout(streakT);streakT=0;showLbl('streakLbl','STREAK OVER!','#ff4444',INN_NEXT_AT)}
-    if(inning<MAX_INN)hideLblAfter('resLbl',INN_RESULT_MS);
-    state='innbreak';innBreakT=inning>=MAX_INN?42:msF(INN_NEXT_AT)}
+    const brk=chill&&!bp&&inning<MAX_INN?CHILL_INN:0;   /* v493: CHILL MODE's longer break between innings */
+    if(streakT){clearTimeout(streakT);streakT=0;showLbl('streakLbl','STREAK OVER!','#ff4444',INN_NEXT_AT+brk)}
+    if(inning<MAX_INN)hideLblAfter('resLbl',INN_RESULT_MS+brk);
+    state='innbreak';innBreakT=inning>=MAX_INN?42:msF(INN_NEXT_AT+brk)}
   else{resultT=hitRes==='HR'?55:30}
 }
 function doInnBreak(){strikes=0;
@@ -2084,7 +2102,7 @@ function update(){
     if(hitFlyT>=1.15){const f=leadFrac(),n=runnerAnims.length,ob=[...bases];resolveHit();leadShift(f,n,ob)}}
   if(state==='result'){resultT--;
     if(resultT<=0&&innOuts<3&&runnerAnims.length===0&&!throws.length){
-      if(sameBatter){sameBatter=false;if(strikeNew){strikeNew=false;pitch=pickPitch();knk=Math.random()*100}newZones();readyT=48;state='ready';batFr=0;pFr=0;swingReq=false;trail=[]}   // (a chill strike: a new pitch)
+      if(sameBatter){sameBatter=false;if(strikeNew){strikeNew=false;pitch=pickPitch();knk=Math.random()*100}newZones();readyT=48+(chill&&!bp?msF(CHILL_WALL):0);state='ready';batFr=0;pFr=0;swingReq=false;trail=[]}   // (a chill strike: a new pitch; v493: and CHILL_WALL more to read the new wall)
       else{batFr=0;newZones();nextPitch()}}}
   if(state==='innbreak'){innBreakT--;if(innBreakT<=0)doInnBreak()}
   runnerAnims=runnerAnims.filter(r=>{if(r.delay>0){r.delay--;return true}r.t+=1/r.dur;
@@ -2356,13 +2374,15 @@ document.getElementById('modeRow').addEventListener('pointerdown',e=>{e.stopProp
   loadModeScores();paintMode()});
 paintMode();
 // CHALLENGE MODE toggle (only once unlocked). The title's subtitle and scoreboard follow it.
-// first-timers see only the title and TAP ANYWHERE TO PLAY; the menu shows up once they've started a game.
-// Anyone with saved scores, unlocks or Challenge counts as having played.
+// Until v492 first-timers saw only the title and TAP ANYWHERE TO PLAY, and MENU showed up once they had started a game (hasPlayed: bbPlayed, or
+// any saved score or unlock). v493, David: "There is no menu button sometimes. It should always be there." It was missing for him after RESET ALL
+// and a fresh start of the app: a long-time player had never been given bbPlayed (his saved scores counted instead), so with the scores wiped he
+// was a first-timer again until his next game. MENU is on the title for everyone now; hasPlayed is still kept, and nothing reads it.
 let hasPlayed=false;
 try{hasPlayed=localStorage.getItem('bbPlayed')==='1'||localStorage.getItem('bbChalUnlk')==='1'||
   Object.keys(localStorage).some(k=>/^ds(Hi2|Unlk)/.test(k))}catch(e){}
 function markPlayed(){if(hasPlayed)return;hasPlayed=true;try{localStorage.setItem('bbPlayed','1')}catch(e){}}
-function paintChal(){document.getElementById('tMenu').style.display=hasPlayed?'':'none';setTimeout(()=>fitLine(document.getElementById('tSub')));const b=document.getElementById('chalBtn');b.style.display=chalUnlocked?'':'none';b.classList.toggle('on',challenge);document.getElementById('chillBtn').classList.toggle('on',chill);
+function paintChal(){setTimeout(()=>fitLine(document.getElementById('tSub')));const b=document.getElementById('chalBtn');b.style.display=chalUnlocked?'':'none';b.classList.toggle('on',challenge);document.getElementById('chillBtn').classList.toggle('on',chill);
   if(state==='title'){round=0;nextRound=0;target=RD(0).target}
   document.getElementById('tSub').textContent='Score '+RD(0).target+'+ runs in 3 innings'}
 function setChallenge(on){challenge=on&&chalUnlocked;if(challenge)chill=false;try{localStorage.setItem('bbChal',challenge?'1':'0');localStorage.setItem('bbChill',chill?'1':'0')}catch(e){}loadModeScores();paintChal();busPaint()}
@@ -2372,9 +2392,9 @@ document.getElementById('chalBtn').addEventListener('pointerdown',e=>{e.stopProp
 document.getElementById('chillBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();setChill(!chill)});
 paintChal();
 // developer toggles (test builds only): every challenge pitch SUPER FAST, and how much faster than a heater
-if(DEV){const html='<b>DEV</b><span data-d="all">ALL SUPER FAST</span><b>SPEED (FR)</b><span data-d="2">+2</span><span data-d="3">+3</span><span data-d="4">+4</span><span data-d="5">+5</span><span data-d="unl">SHOW PARADE</span><span data-d="oldp">OLD PARADE</span><span data-d="odds">NEW ODDS</span><b>WIN TUNE</b><span data-t="win">VET</span><span data-t="win2">ALL</span><span data-t="win3">MVP</span><span data-t="win4">LEG</span><b>CROWD</b><span data-c="slam">SLAM</span><span data-c="big">BIG</span><b>FRAMES</b><span data-d="fps">METER</span><b>TARGET</b><span data-d="t1">1 RUN</span><b>MVP BOARD</b><span data-d="ledold">OLD</span><span data-d="ledoff">OFF</span>';   // (v446: hear the win tune of each drive)
+if(DEV){const html='<b>DEV</b><span data-d="all">ALL SUPER FAST</span><b>SPEED (FR)</b><span data-d="2">+2</span><span data-d="3">+3</span><span data-d="4">+4</span><span data-d="5">+5</span><span data-d="unl">SHOW PARADE</span><span data-d="oldp">OLD PARADE</span><span data-d="odds">NEW ODDS</span><b>WIN TUNE</b><span data-t="win">VET</span><span data-t="win2">ALL</span><span data-t="win3">MVP</span><span data-t="win4">LEG</span><b>TA-DA</b><span data-t="field0">ROO</span><span data-t="field1">VET</span><span data-t="field">ALL</span><span data-t="field3">MVP</span><span data-t="field4">LEG</span><b>CROWD</b><span data-c="slam">SLAM</span><span data-c="big">BIG</span><b>FRAMES</b><span data-d="fps">METER</span><b>TARGET</b><span data-d="t1">1 RUN</span><b>MVP BOARD</b><span data-d="ledold">OLD</span><span data-d="ledoff">OFF</span>';   // (v446: hear the win tune of each drive)
   for(const id of ['titleScr','pauseScr']){const d=document.createElement('div');d.className='devP';d.innerHTML=html;document.getElementById(id).appendChild(d);
-    d.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const tn0=e.target.dataset.t;if(tn0){musicStop();if(/^win/.test(tn0))TUNE.play(tn0,WIN_AT,WIN_K,WIN_HONK);else TUNE.play(tn0);return}const cr=e.target.dataset.c;if(cr){if(cr==='big')crowdBig();else sfx.ooh(ROARS.h4);return}const k=e.target.dataset.d;if(!k)return;
+    d.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const tn0=e.target.dataset.t;if(tn0){musicStop();if(/^win/.test(tn0))TUNE.play(tn0,WIN_AT,WIN_K,WIN_HONK);else TUNE.play(tn0,/^field/.test(tn0)?-.45:0);return}   /* a TA-DA button plays at once (in a game each comes .525 s after the tap) */const cr=e.target.dataset.c;if(cr){if(cr==='big')crowdBig();else sfx.ooh(ROARS.h4);return}const k=e.target.dataset.d;if(!k)return;
       if(k==='all')devAllSF=!devAllSF;else if(k==='odds'){newOdds=!newOdds;paintChal()}else if(k==='unl'||k==='oldp'){devOldParade=k==='oldp';devUnlockDemo();return}else if(k==='fps'){devFps=!devFps;fpsReset(true);try{localStorage.setItem('bbDevFps',devFps?'1':'0')}catch(err){}}
       else if(k==='t1'){dev1Run=!dev1Run;if(!bp&&state!=='title'&&state!=='gameover')target=RD(round).target;try{localStorage.setItem('bbDev1Run',dev1Run?'1':'0')}catch(err){}}   /* the game under way takes the new target at once */
       else if(k==='ledold'||k==='ledoff'){const m=k==='ledold'?'old':'off';devLED=devLED===m?'new':m;try{localStorage.setItem('bbDevLED',devLED)}catch(err){}PARK.fresh(3);if(venue===3)fCv=PARK.field(3)}   /* v468: MVP's board as up to v461 (lettered every frame), or none at all, to compare with the new one on the phone; the field's picture is painted again without a board in it */
@@ -2498,7 +2518,9 @@ document.getElementById('menuScr').addEventListener('pointerdown',e=>{const m=do
     T=Math.min(...btns.map(r=>r.top))-MENU_PAD_Y*u,B=Math.max(...btns.map(r=>r.bottom))+MENU_PAD_Y*u;
   if(e.clientX>=L&&e.clientX<=R&&e.clientY>=T&&e.clientY<=B)return;
   e.stopPropagation();e.preventDefault();hide('menuScr');show(menuFrom)});
-tap('menuQuit',()=>{hide('menuScr');if(!runOn()&&menuFrom!=='pauseScr'){toMenu();return}   // a finished practice game: nothing to lose, no question
+tap('menuQuit',()=>{hide('menuScr');
+  if(trip&&trip.par===4){show('tripScr');trip.skip2=true;ROAD.skip();return}   /* v493 (MENU is up on the road to the championship's lot now): the title is where that bus is going anyway, so QUIT cuts to it as a tap on the drive does, the mode on (roadFrame, tripLand), and asks nothing */
+  if(!runOn()&&menuFrom!=='pauseScr'){toMenu();return}   // a finished practice game: nothing to lose, no question
   document.getElementById('quitTxt').textContent=runOn()?'Your run ends here. The next one starts at ROOKIE.':'This game ends here.';show('quitScr')});
 tap('quitYes',()=>{hide('quitScr');toMenu()});tap('quitNo',()=>{hide('quitScr');show('menuScr')});
 document.getElementById('quitScr').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()});
@@ -3765,14 +3787,17 @@ const WINDUR=4.35;   /* v482: the honks, a breath, the song at full speed; v484:
 function lose(){if(moving())return;if(at>0){at--;drive(at,'loss')}else{mode='retry';modeT=0}}
 function jump(i){at=i;cam=(i-.42)*D;puffs.length=0;drive(i,'arrive')}
 function nextTeam(){teamI=(teamI+1)%TEAMS.length;paintBus()}
-function team(tm){TEAMS[teamI=0]=tm;paintBus()}                                                                   // the game paints the bus in the player's own colours; tm.champ (challenge mode) makes it the champions' bus
+function team(tm){TEAMS[teamI=0]=tm;
+  if(onw&&onw.k==='champ'){onw.tg={...tm,champ:true};if(onw.land)TEAMS[teamI]=onw.tg;else onwSpr()}   /* v493: the MENU stays up on the road to the championship's lot, so the team can change there: the bus being made over follows it (before the gold roof lands: the roof to come; after: the champions' bus it already is) */
+  paintBus()}                                                                   // the game paints the bus in the player's own colours; tm.champ (challenge mode) makes it the champions' bus
 function place(i,d=1){enc=null;par=null;onw=null;arrived=false;at=i;from=to=i;cam=i*D;u=1;vel=0;dir=d;mode='park';modeT=9;puffs.length=0;sparks.length=0}   // parked at a stop, no drive
 function lot(){enc=null;par=null;onw=null;arrived=false;at=0;from=to=LOT;cam=LOT*D;u=1;vel=0;dir=1;mode='lot';modeT=9;puffs.length=0;sparks.length=0}          // parked outside the garage, before the first game
 function start(){if(moving())return;at=0;drive(0,'start');dur=4.66}                                             // out of the lot to the first park, unhurried: it parks as the tune's last note starts to fade
 function skip(){if(onw){arrive();puffs.length=0;sparks.length=0;return}if(par){if(par.t<PT1){par.t=PT1;cam=PW1;vel=PVP}if(par.pop<0)pop();return}if(u<1){u=1;cam=to*D;vel=0}}                                                                      // cut the drive short
 function paradePrep(){const tm=TEAMS[teamI],key=tm.c0+tm.c1+tm.ab+(tm.champ?'*':'')+(tm.chill?'~':'');if(PAR&&PAR.key===key)return;const T=pTeam(tm),wall=pWall(T);
   PAR={key,T,wall,P:wall.reduce((a,b)=>a+b.w,0),crowd:[pCrowd(T,0),pCrowd(T,1)],front:[pFront(T,0),pFront(T,1)],bus:mk(BUSW,BUSH,g=>drawBusOpen(g,tm)),
-    top:mk(118,30,g=>g.drawImage(mk(BUSW,BUSH,gg=>drawBus(gg,1,tm,{empty:1})),-4,0))}}   // top: the roof and the window band, as they fly off
+    top:mk(118,30,g=>g.drawImage(mk(BUSW,BUSH,gg=>drawBus(gg,1,tm,{empty:1})),-4,0))};   // top: the roof and the window band, as they fly off
+  if(onw&&onw.k!=='champ'&&!onw.land)onw.top=PAR.top}   /* (v493: repainted for a new team while the bus's own roof is still on its way back down) */
 function parade(){if(u<1)skip();paradePrep();enc=null;onw=null;arrived=false;dir=1;mode='parade';modeT=0;par={t:0,pop:-1,c0:cam};sparks.length=0}
 // on from the parade to the championship's own lot (only once the roof is off and the street is painted)
 // (the camera is first put on a whole pixel, forwards, less than two frames of walking pace: the drive then ends on a whole pixel too, and
@@ -3786,10 +3811,12 @@ function onward(k='champ'){if(!par||par.pop<0||onw)return;const champ0=!!TEAMS[t
   cam=Math.ceil(cam);const tg={...TEAMS[teamI],champ:true},o=(cam-PW0)*PWALL;let E=0;
   for(let n=Math.max(0,Math.floor((o-180)/PAR.P));!E;n++)for(const b of PAR.wall){const r=n*PAR.P+b.x+b.w;if(180+r-o>=SW+24){E=r;break}}   // the city ends at the first block boundary still off the right of the screen
   onw={k,t:0,c0:cam,W:cam+OLEN-LOT*D,E,e:PW0+E/PWALL,kE:Math.ceil((cam*PFAR+SW+30-PFX)/25)+7,land:false,bunt:Infinity,tg,T:OT,L:OLEN,duck:ODUCK,drop:ODROP,landT:OLAND,dest:LOT,fc:true};
-  if(k==='champ'){onw.gold=mk(BUSW,BUSH,g=>drawBus(g,1,tg));onw.top=mk(118,30,g=>g.drawImage(mk(BUSW,BUSH,gg=>drawBus(gg,1,tg,{empty:1})),-4,0));
-    onw.white=mk(BUSW,BUSH,g=>{g.drawImage(onw.gold,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fffbe6';g.fillRect(0,0,BUSW,BUSH)})}
+  if(k==='champ')onwSpr();
   else Object.assign(onw,{T:HT,L:OLEN-LOT*D,dest:0,bunt:-Infinity,top:PAR.top,fc:champ0});   // home: on past the lot to ROOKIE, under the bus's own roof
   dir=1;mode='onward';modeT=0;arrived=false}
+/* the champions' bus to come, its roof (as it comes down) and its white flash, in the colours of onw.tg */
+function onwSpr(){const tg=onw.tg;onw.gold=mk(BUSW,BUSH,g=>drawBus(g,1,tg));onw.top=mk(118,30,g=>g.drawImage(mk(BUSW,BUSH,gg=>drawBus(gg,1,tg,{empty:1})),-4,0));
+  onw.white=mk(BUSW,BUSH,g=>{g.drawImage(onw.gold,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fffbe6';g.fillRect(0,0,BUSW,BUSH)})}
 const home=()=>onward('home'),back=()=>onward('back');
 // the gold roof is on: from here it is the champions' bus (trophy, pennant, bulbs, gold dust), and the road ahead is strung with pennants
 function land(){onw.land=true;par=null;if(onw.k!=='champ')return;   // (home, back: the bus's own roof is back on, and that is all)
@@ -3807,7 +3834,7 @@ function arrive(){enc=null;if(!onw.land)land();drift+=onw.W;const k=onw.k,i=onw.
    then on (team.dog: he rides the roof on every drive). enc: {t, out, c0}; out: when the bus left for its next stop (the night lifts, the
    cast stays behind). */
 const EN=.8,EDOG=11.5,EJUMP=.55,EFIN=21,FWC=['#ffd642','#ffffff','#ff5a4a','#7fd0ff','#5ee05e','#ff8ad0'];
-function encore(){if(!par||par.pop<0||enc)return;enc={t:0,out:-1,c0:0}}
+function encore(){if(!par||par.pop<0||enc)return;enc={t:0,out:-1,c0:0,own:!!TEAMS[teamI].dog}}   /* own (v493): he is the team's already (not the first time): he rides at the back rail from the start, and nobody trots in */
 const sm=x=>x*x*(3-2*x),encN=()=>!enc?0:EN*sm(clamp(enc.t/3.5,0,1))*(enc.out<0?1:1-sm(clamp((enc.t-enc.out)/1.4,0,1)));
 /* shell n: when it is lit. The steady ones (every .66 s, slower once the show is over), and the finale's volley */
 const FW0=30,FW1=48,FWM=110,fwT=n=>n<FW0?1.6+n*.66+h2(n,1,77)*.3:n<FW1?EFIN+(n-FW0)*.15:25+(n-FW1)*1.6+h2(n,1,77)*.5;
@@ -4020,10 +4047,10 @@ function draw(ctx,o={}){const bk=!!onw&&onw.k==='back',fw=!!onw&&!bk,bx0=bk?clam
   const bx=Math.round(busX()-BUSW/2),bob=(Math.abs(vel)>20?Math.round(Math.sin(t*22)*.9):(Math.sin(t*9)>.72?1:0))+(onw&&onw.land&&onw.t-onw.landT<.09?2:0),by=RY-8,shake=mode==='retry'&&modeT<1?Math.round(Math.sin(t*50)*1.5):0;
   g.globalAlpha=.3;elp(g,'#000000',bx+(BUSW>>1)+shake,RY+58,64,4);g.globalAlpha=1;
   if(!champ||par)for(const p2 of puffs){g.globalAlpha=Math.max(0,p2.a);dsc(g,rgb(p2.g,p2.g,p2.g+8),Math.round(p2.x),Math.round(p2.y),Math.round(p2.r))}g.globalAlpha=1;
-  let party=null;const dogIn=!!TEAMS[teamI].dog||!!enc&&enc.t>=EDOG+EJUMP,ex=enc&&enc.out>=0?-(cam-enc.c0):0,EY=RY+46;
+  let party=null;const dogIn=enc?enc.own||enc.t>=EDOG+EJUMP:!!TEAMS[teamI].dog,ex=enc&&enc.out>=0?-(cam-enc.c0):0,EY=RY+46;
   /* the encore's cast on the road (before the bus: they walk the far lane): the mascot behind the bus, dancing; the dog trotting beside him until he jumps */
   const cast=g=>{if(!enc)return;const a=enc.t,cx0=Math.round(lerp(-24,58,sm(clamp((a-2)/2.4,0,1)))+ex);if(cx0>-20&&cx0<SW+20)chick(g,cx0,EY,a,enc.out>=0?2:a<4.4?0:1);
-    if(a<EDOG){const dx=Math.round(lerp(-60,84,sm(clamp((a-2.6)/2.2,0,1))));dogAt(g,Math.floor(t*7)&1?'walk1':'walk2',dx,EY,1)}};
+    if(a<EDOG&&!enc.own){const dx=Math.round(lerp(-60,84,sm(clamp((a-2.6)/2.2,0,1))));dogAt(g,Math.floor(t*7)&1?'walk1':'walk2',dx,EY,1)}};
   cast(g);
   if(par&&par.pop>=0){const q=par.pop,s=clamp((q-.12)/.38,0,1)-1,up=Math.round(13*-(2.2*s*s*s+1.2*s*s)),X=bx+shake,Y=by+bob,   // the roof is off: the team stands up (a little too far, then settles)
       sit=onw?clamp((onw.t-onw.duck)/.28,0,1):0,dn=Math.round(36*sit*sit);                                                   // (on the way out of town it sits down again, out of sight)
@@ -4043,7 +4070,7 @@ function draw(ctx,o={}){const bk=!!onw&&onw.k==='back',fw=!!onw&&!bk,bx0=bk?clam
       busCup(g,X+(dir>0?64:BUSW-65),Y-4)}
     if(onw&&onw.white&&onw.land&&onw.t-OLAND<OFLK&&Math.floor((onw.t-OLAND)/.06)%2===0)g.drawImage(onw.white,bx+shake,by+bob)}   // the roof has landed: the bus flickers white as the gold takes
   {const ww=!!TEAMS[teamI].chill;wheel(g,bx+shake+(dir>0?28:BUSW-28),by+57,dir*dc/9,champ,ww);wheel(g,bx+shake+(dir>0?116:BUSW-116),by+57,dir*dc/9+.5,champ,ww)}   // 34 and 110 until v436; ww: the chill van's whitewalls (v487)
-  const leap=g=>{if(!enc||enc.t<EDOG||enc.t>=EDOG+EJUMP||!(par&&par.pop>=0))return;const q=(enc.t-EDOG)/EJUMP,x0=84,x1=bx-2,y1=by+31;   /* up and over the back rail */
+  const leap=g=>{if(!enc||enc.own||enc.t<EDOG||enc.t>=EDOG+EJUMP||!(par&&par.pop>=0))return;const q=(enc.t-EDOG)/EJUMP,x0=84,x1=bx-2,y1=by+31;   /* up and over the back rail */
     dogAt(g,'stand',Math.round(lerp(x0,x1,q)),Math.round(lerp(EY,y1,q)-34*q*(1-q)*4*.5),q<.6?1:0)};
   leap(g);
   paper(true);
@@ -4096,7 +4123,7 @@ function draw(ctx,o={}){const bk=!!onw&&onw.k==='back',fw=!!onw&&!bk,bx0=bk?clam
   else if(moving()&&mode==='win'){label(ctx,'NEXT STOP',84,16,'#ffffff');label(ctx,NAMES[to],110,32,GOLD)}
   else if(moving()&&mode==='loss'){label(ctx,'BACK TO',84,16,'#ffb9a8');label(ctx,NAMES[to],110,32,'#ffffff')}
   else{label(ctx,mode==='retry'&&modeT<2?'TRY AGAIN':'LEVEL '+(at+1)+' OF 5',84,16,'#ffffff');label(ctx,NAMES[at],110,32,GOLD);label(ctx,TGT[at]+' RUNS TO WIN',154,16,'#ffffff')}}
-return{step,draw,win,lose,jump,place,lot,start,skip,nextTeam,team,moving,parade,paradePrep,onward,home,back,PT1,encore,get enc(){return!enc?null:{t:enc.t,dog:enc.t>=EDOG+EJUMP,fw:fwN(),fin:enc.t>=EFIN}},get pstage(){return!par?-1:par.pop<0?0:par.pop<.62?1:2},
+return{step,draw,win,lose,jump,place,lot,start,skip,nextTeam,team,moving,parade,paradePrep,onward,home,back,PT1,encore,get enc(){return!enc?null:{t:enc.t,dog:enc.t>=EDOG+EJUMP,own:enc.own,fw:fwN(),fin:enc.t>=EFIN}},get pstage(){return!par?-1:par.pop<0?0:par.pop<.62?1:2},
   get ostage(){return onw?(onw.land?1:0):arrived?2:-1},   // on to the championship: 0 leaving town · 1 the gold roof is on · 2 stopped at the lot (−1: not on that road)
   get at(){return at},get mode(){return mode},NAMES,TGT}})();
 /* ===== THE FIVE PARKS (the game's module; made once from the mock's park_body.js by mk_park_game.py, edited here since) =====
@@ -4735,8 +4762,12 @@ const ST=(a,b=a)=>`-:3 ${a}:2 -:4 ${b}:2 -:1`;                       // strum on
 // melody dressed for the drives to ALL-STAR (ballpark organ, claps), MVP (horns, guitar, crash; the parade too) and LEGEND (flute with echoes, held
 // chords, music box) · loss: WHISTLE · go: two honks and the first seven notes of
 // "Take Me Out to the Ball Game" (1908) as the campaign sets off, its last note held and dying away · field: TA-DA, two organ chords
-// as a game takes the field. In a bar, NOTE:ticks plays, -:ticks rests, A+B is a chord, and NOTE> dies away over its second half;
-// a track with late:s plays s seconds late (the pause between the honks and the song).
+// as a game takes the field at ALL-STAR · field0, field1, field3, field4 (v492): the same two chords at the same moments in the band of the
+// tune that drives to that park: ROOKIE two ukulele strums, VETERAN the whistle over them, MVP horns, guitar, snare and a cymbal, LEGEND a
+// flute with echoes over held chords and the music box. v495: MVP's is the lighter band he picked (the guitar softer and without its low
+// root, no kick, softer drums).
+// In a bar, NOTE:ticks plays, -:ticks rests, A+B is a chord, and NOTE> dies away over its second half;
+// a track with late:s plays s seconds late (the pause between the honks and the song); a song's drums play dlate seconds late.
 const SONGS={win:{title:'Steps, whistled, swung',bpm:112,tpb:3,beats:4,loop:false,vol:1,
   tracks:[{i:'whistle',v:1,oct:1,gate:.95,bars:['C4:2 E4:1 G4:3 C4:2 F4:1 A4:3','D4:2 G4:1 B4:3 C5:6']},
    {i:'pluck',v:.75,bars:[ST('E4+G4+C5','F4+A4+C5'),'-:3 D4+G4+B4:2 -:1 G4+C4+E4+C5:6']},   // round 11: the last strum on beat 3 with the whistle's last note, a ukulele's own C chord on all four strings, strummed down from the high G (his pick of two; until v446 E4+G4+C5 came on beat 4; round 9 had it higher, "super shrill")
@@ -4771,7 +4802,27 @@ const SONGS={win:{title:'Steps, whistled, swung',bpm:112,tpb:3,beats:4,loop:fals
    {i:'pluck',v:.6,late:.1776,bars:['-:13 E4+G4+C5:2 -:2 E4+G4+C5:2 -:6 E4+G4+C5:2 -:2 E4+G4+C5:2 -:6 D4+G4+B4:2 -:2 D4+G4+B4:2 -:6 D4+G4+B4:2 -:2 D4+G4+B4:2 -:17']},
    {i:'bass',v:.4,gate:.85,late:.1776,bars:['-:9 C3:4 -:8 C3:4 -:8 G2:4 -:8 G2:4 -:23']}]},
  field:{title:'Ta-da',bpm:110,tpb:4,beats:3,loop:false,vol:.63,
-  tracks:[{i:'organ',v:.6,gate:.9,late:.525,bars:['G3+D4+G4+B4:2 C4+E4+G4+C5:6 -:4']}]}};
+  tracks:[{i:'organ',v:.6,gate:.9,late:.525,bars:['G3+D4+G4+B4:2 C4+E4+G4+C5:6 -:4']}]},
+ field0:{title:'Ta-da at the sandlot',bpm:110,tpb:4,beats:3,loop:false,vol:.72,
+  tracks:[{i:'pluck',v:1,late:.525,bars:['D4+G4+B4:2 G4+C4+E4+C5:6 -:4']},
+   {i:'bass',v:.4,gate:.85,late:.525,bars:['G2:2 C3:5 -:5']}]},
+ field1:{title:'Ta-da at the school',bpm:110,tpb:4,beats:3,loop:false,vol:.8,
+  tracks:[{i:'whistle',v:1,oct:1,gate:.9,late:.525,bars:['B4:2 C5:6 -:4']},
+   {i:'pluck',v:.8,late:.525,bars:['D4+G4+B4:2 G4+C4+E4+C5:6 -:4']},
+   {i:'bass',v:.4,gate:.85,late:.525,bars:['G2:2 C3:5 -:5']}]},
+ field3:{title:'Ta-da under the lights (a lighter band)',bpm:110,tpb:4,beats:3,loop:false,vol:.39,dv:1,dlate:.525,
+  tracks:[{i:'brass',v:.9,gate:.9,late:.525,bars:['G4:2 C5:6 -:4']},
+   {i:'brass',v:.6,gate:.9,late:.525,bars:['B3+D4:2 E4+G4:6 -:4']},
+   {i:'gtr',v:.5,gate:.9,late:.525,bars:['D3+G3:2 G3+C4:6 -:4']},
+   {i:'bass',v:.3,gate:.85,late:.525,bars:['G2:2 C3:6 -:4']}],
+  drums:{snare:['Xo..........'],crash:['..x.........']}},
+ field4:{title:'Ta-da at first light (flute)',bpm:110,tpb:4,beats:3,loop:false,vol:.9,
+  tracks:[{i:'flute',v:.85,oct:1,gate:.95,late:.525,bars:['G4:2 C5:3 -:7']},
+   {i:'flute',v:.24,oct:1,gate:.95,late:.705,bars:['G4:2 C5:3 -:7']},
+   {i:'flute',v:.085,oct:1,gate:.95,late:.885,bars:['G4:2 C5:3 -:7']},
+   {i:'pad',v:.6,late:.525,bars:['D4+G4+B4:2 C4+E4+G4+D5:4 -:6']},
+   {i:'box',v:.4,oct:1,late:.525,bars:['G4:2 C5:3 -:7']},
+   {i:'bass',v:.3,gate:1,late:.525,bars:['G2:2 C3:5 -:5']}]}};
 let E=null,cur=null;
 function engine(ctx,dest){const comp=ctx.createDynamicsCompressor(),master=ctx.createGain();
   comp.threshold.value=-15;comp.knee.value=10;comp.ratio.value=3;comp.attack.value=.004;comp.release.value=.16;
@@ -4840,7 +4891,7 @@ function sched(S,s,t0,td,sk,only){for(const tr of s.tracks){if(only&&tr.i!==only
 function play(name,at=0,sk=1,honk=false){try{aud();if(!E)E=engine(ac,out);stop(.08);const s=SONGS[name],td=60/s.bpm/s.tpb*sk,S={bus:E.G(s.vol||1),live:new Set()},now=ac.currentTime+.06,t0=now+at;   /* at: seconds later than now; sk: every note sk times as long (v476). (Not k: the chord's notes are k below.) */S.bus.connect(E.comp);
     if(typeof honk==='number'){const g=SONGS.go,hb=E.G((g.vol||1)/(s.vol||1));hb.connect(S.bus);sched({bus:hb,live:S.live},g,now+honk,60/g.bpm/g.tpb,1,'horn')}   /* v482: the opening's two honks first, as loud as there (a win's drive); v485: honk = how many seconds after now they come */
     sched(S,s,t0,td,sk);
-    for(const k in s.drums||{})s.drums[k].forEach((p,bi)=>{for(let i=0;i<p.length;i++)if(p[i]!=='.')E.D[k](S,t0+(bi*p.length+i)*td,(p[i]==='X'?1:p[i]==='x'?.8:.45)*(s.dv||1))});   // drums: X loud, x medium, o soft; dv the song's drum level
+    for(const k in s.drums||{})s.drums[k].forEach((p,bi)=>{for(let i=0;i<p.length;i++)if(p[i]!=='.')E.D[k](S,t0+(s.dlate||0)*sk+(bi*p.length+i)*td,(p[i]==='X'?1:p[i]==='x'?.8:.45)*(s.dv||1))});   // drums: X loud, x medium, o soft; dv the song's drum level; dlate: they play this many seconds late (v492)
     cur=S}catch(e){}}
 return{play,stop,SONGS,busy:()=>!!cur}})();
 /*TUNE:END*/
@@ -4988,7 +5039,7 @@ function encBegin(now){const W=document.getElementById('encW'),R=document.getEle
 function encFrame(now){const E=trip.enc,a=(now-E.at)/1000,S=ROAD.enc;
   document.getElementById('encR').style.transform='translateY('+(E.H-(E.H+E.h)*Math.max(0,Math.min(1,(a-ENC_T0)/(ENC_T1-ENC_T0)))).toFixed(1)+'px)';
   if(S){if(S.fw>E.fw){if(S.fw-E.fw<4)sfx.fwk(S.fw%3===0);E.fw=S.fw}
-    if(S.dog&&!E.dog){E.dog=true;sfx.howl();sfx.thud()}
+    if(S.dog&&!E.dog){E.dog=true;sfx.howl();if(!S.own)sfx.thud()}
     if(S.fin&&!E.fin){E.fin=true;sfx.howl()}}
   if(a>=ENC_END||E.skip&&E.dog)encDone(now)}
 function encDone(now){document.getElementById('encW').style.display='none';document.getElementById('tripScr').classList.remove('enc');trip.par=3;trip.at=now;tripPaint()}
@@ -5030,9 +5081,9 @@ function tripDrive(){if(!trip||trip.ph!=='fin')return;hide('finScr');
   trip.ph='road';trip.at=performance.now();busPaint();ROAD.place(round);if(trip.champ){trip.par=1;ROAD.parade()}else if(trip.won)ROAD.win();else ROAD.lose();trip.mv=ROAD.moving();
   {const w=trip.won&&!trip.champ,l=!trip.won;TUNE.play(l?'loss':trip.champ?'win3':['win','win2','win3','win4'][round]||'win',w?WIN_AT:l?LOSS_AT:0,w?WIN_K:l?LOSS_K:1,w?WIN_HONK:false)}if(trip.champ&&!devOldParade)crowdSwell(ROAD.PT1+.2);   /* a win's tune: see WIN_K; the parade and a loss as before */tripPaint();show('tripScr');roadShow(true)}   // v446: the win dressed for where the bus is going (SWING to VETERAN); v451: the parade got the MVP version ("the vet version doesn't fit there"); v452: a parade version was tried, "MVP is better than parade song", so MVP it stays; v452: the crowd builds under it (DEV OLD PARADE plays v451's crowd)
 function tripPaint(){const el=id=>document.getElementById(id),A=el('tpA'),N=el('tpN'),B=el('tpB'),go=el('tpGo'),nm=nmHTML(RD(nextRound).name);
-  A.style.color='';N.style.color='';B.className='tpB';go.style.display='';go.textContent='TAP TO PLAY';el('tpCh').style.display='none';el('tpMenu').style.display=trip.par>=4?'none':'';
+  A.style.color='';N.style.color='';B.className='tpB';go.style.display='';go.textContent='TAP TO PLAY';el('tpCh').style.display='none';el('tpMenu').style.display='';   /* v493: MENU through the drives after the parade too (it was hidden while trip.par>=4). "It should always be there." */
   if(trip.par===4){A.textContent='NEXT STOP';N.textContent='CHAMPIONSHIP MODE';B.textContent='';go.style.display='none'}
-  else if(trip.par>=5){A.textContent='BACK TO';N.innerHTML=nm;B.textContent='';go.style.display='none'}   // v454: on the way back to LEGEND or ROOKIE (a tap starts the game, as on any drive)   // on the way to its lot (no menu for these few seconds: the bus changes on the way)
+  else if(trip.par>=5){A.textContent='BACK TO';N.innerHTML=nm;B.textContent='';go.style.display='none'}   // v454: on the way back to LEGEND or ROOKIE (a tap starts the game, as on any drive)   // on the way to its lot (v493: with MENU; a team picked there repaints the bus being made over: ROAD.team)
   else if(trip.champ){A.textContent='YOU BEAT';if(chill)N.innerHTML=nmHTML('CHILL MODE'+PEACE);else N.textContent=challenge?'CHAMPIONSHIP MODE!':'THE GAME!';
     B.innerHTML=trip.unlock?'CHAMPIONSHIP MODE<br>UNLOCKED!!':'';if(trip.unlock)B.className='tpB chalTxt';go.style.display='none';
     if(trip.enc&&trip.par===3&&trip.enc.first){B.innerHTML='THE ROOFTOP DOG<br>JOINED THE TEAM!';B.className='tpB encB'}   /* v491 */
